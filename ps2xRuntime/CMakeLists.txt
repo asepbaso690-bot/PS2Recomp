@@ -443,6 +443,30 @@ file(GLOB RUNNER_SRC_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/runner/*.cpp"
 )
 
+# PS2 game recompilation integration
+set(PS2X_GAME_GENERATED_DIR "" CACHE PATH "Directory containing generated PS2 game sources")
+set(PS2X_HAS_GAME_RECOMP OFF)
+
+if(PS2X_GAME_GENERATED_DIR AND
+   EXISTS "${PS2X_GAME_GENERATED_DIR}/register_functions.cpp")
+
+    file(GLOB PS2X_GAME_GENERATED_CPP CONFIGURE_DEPENDS
+        "${PS2X_GAME_GENERATED_DIR}/*.cpp"
+    )
+
+    list(FILTER RUNNER_SRC_FILES EXCLUDE
+        REGEX "/register_functions\\.cpp$"
+    )
+
+    list(APPEND RUNNER_SRC_FILES ${PS2X_GAME_GENERATED_CPP})
+
+    set(PS2X_HAS_GAME_RECOMP ON)
+
+    list(LENGTH PS2X_GAME_GENERATED_CPP PS2X_GAME_CPP_COUNT)
+    message(STATUS "PS2 game generated directory: ${PS2X_GAME_GENERATED_DIR}")
+    message(STATUS "PS2 game generated CPP count: ${PS2X_GAME_CPP_COUNT}")
+endif()
+
 set(RUNNER_MAIN_CPP "${CMAKE_CURRENT_SOURCE_DIR}/src/runner/main.cpp")
 set(ROOT_MAIN_CPP "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
 
@@ -464,7 +488,11 @@ else()
     )
 endif()
 
-if(PS2X_ENABLE_RUNNER_UNITY_BUILD)
+if(PS2X_HAS_GAME_RECOMP)
+    target_include_directories(ps2EntryRunner PRIVATE "${PS2X_GAME_GENERATED_DIR}")
+endif()
+
+if(PS2X_ENABLE_RUNNER_UNITY_BUILD AND NOT PS2X_HAS_GAME_RECOMP)
     set_target_properties(ps2EntryRunner PROPERTIES
         UNITY_BUILD ON
         UNITY_BUILD_BATCH_SIZE "${PS2X_RUNNER_UNITY_BUILD_BATCH_SIZE}"
